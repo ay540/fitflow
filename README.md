@@ -24,7 +24,7 @@ dotnet run
 
 ```bash
 docker build -t fitflow .
-docker run -p 8080:8080 fitflow
+docker run -p 10000:10000 fitflow
 ```
 
 Этот Dockerfile подходит для Render и других хостингов, принимающих Docker-репозитории.
