@@ -1,0 +1,3 @@
+@model WorkoutPlan
+@{ ViewData["Title"] = "Редактирование"; }
+<partial name="_PlanForm" model="Model" view-data='new ViewDataDictionary<WorkoutPlan>(ViewData) { ["Heading"] = "Редактирование плана", ["Button"] = "Сохранить" }' />
