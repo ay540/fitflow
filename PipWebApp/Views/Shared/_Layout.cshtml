@@ -1,9 +1,0 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>@ViewData["Title"] · FitFlow</title><link rel="stylesheet" href="~/css/site.css" asp-append-version="true" /></head>
-<body>
-<header class="topbar"><a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">✦</span> FitFlow</a><nav><a asp-controller="Plans" asp-action="Index">Планы</a><a asp-controller="Exercises" asp-action="Index">Упражнения</a><a class="nav-cta" asp-controller="Plans" asp-action="Create">Новый план <span>＋</span></a></nav></header>
-<main class="shell">@if (TempData["Notice"] is string notice) { <div class="notice">@notice</div> } @RenderBody()</main>
-<footer class="footer"><span>FitFlow · персональная система тренировок</span><span>ADO.NET · SQLite · MVC</span></footer>
-<script src="~/js/site.js" asp-append-version="true"></script>@await RenderSectionAsync("Scripts", required: false)
-</body></html>
