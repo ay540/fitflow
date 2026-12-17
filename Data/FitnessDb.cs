@@ -165,9 +165,9 @@ public sealed class FitnessDb
         using var check = connection.CreateCommand();
         if (_database.IsPostgres)
         {
-            check.CommandText = "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = lower($table) AND column_name = lower($column)";
-            Add(check, "$table", table);
-            Add(check, "$column", column);
+            check.CommandText = "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = lower(@table) AND column_name = lower(@column)";
+            Add(check, "@table", table);
+            Add(check, "@column", column);
         }
         else
         {
@@ -196,18 +196,18 @@ public sealed class FitnessDb
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        var visibility = isAdmin || userId is null ? "1 = 1" : "(p.OwnerUserId IS NULL OR p.OwnerUserId = $userId)";
+        var visibility = isAdmin || userId is null ? "1 = 1" : "(p.OwnerUserId IS NULL OR p.OwnerUserId = @userId)";
         command.CommandText = $"""
             SELECT p.Id, p.Name, p.Goal, p.Level, p.DurationWeeks, p.Description,
                    COUNT(pe.ExerciseId) AS ExerciseCount
             FROM WorkoutPlans p LEFT JOIN PlanExercises pe ON pe.PlanId = p.Id
-            WHERE {visibility} AND ($query = '' OR p.Name LIKE $pattern OR p.Goal LIKE $pattern)
+            WHERE {visibility} AND (@query = '' OR p.Name LIKE @pattern OR p.Goal LIKE @pattern)
             GROUP BY p.Id, p.Name, p.Goal, p.Level, p.DurationWeeks, p.Description ORDER BY p.Id DESC;
             """;
         var term = query?.Trim() ?? "";
-        Add(command, "$query", term);
-        Add(command, "$pattern", $"%{term}%");
-        if (!isAdmin && userId.HasValue) Add(command, "$userId", userId.Value);
+        Add(command, "@query", term);
+        Add(command, "@pattern", $"%{term}%");
+        if (!isAdmin && userId.HasValue) Add(command, "@userId", userId.Value);
         using var reader = command.ExecuteReader();
         var result = new List<WorkoutPlan>();
         while (reader.Read()) result.Add(ReadPlan(reader));
@@ -218,10 +218,10 @@ public sealed class FitnessDb
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        var visibility = isAdmin || userId is null ? "1 = 1" : "(p.OwnerUserId IS NULL OR p.OwnerUserId = $userId)";
-        command.CommandText = $"SELECT p.Id, p.Name, p.Goal, p.Level, p.DurationWeeks, p.Description, COUNT(pe.ExerciseId) FROM WorkoutPlans p LEFT JOIN PlanExercises pe ON pe.PlanId = p.Id WHERE p.Id=$id AND {visibility} GROUP BY p.Id, p.Name, p.Goal, p.Level, p.DurationWeeks, p.Description";
-        Add(command, "$id", id);
-        if (!isAdmin && userId.HasValue) Add(command, "$userId", userId.Value);
+        var visibility = isAdmin || userId is null ? "1 = 1" : "(p.OwnerUserId IS NULL OR p.OwnerUserId = @userId)";
+        command.CommandText = $"SELECT p.Id, p.Name, p.Goal, p.Level, p.DurationWeeks, p.Description, COUNT(pe.ExerciseId) FROM WorkoutPlans p LEFT JOIN PlanExercises pe ON pe.PlanId = p.Id WHERE p.Id=@id AND {visibility} GROUP BY p.Id, p.Name, p.Goal, p.Level, p.DurationWeeks, p.Description";
+        Add(command, "@id", id);
+        if (!isAdmin && userId.HasValue) Add(command, "@userId", userId.Value);
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadPlan(reader) : null;
     }
@@ -233,22 +233,22 @@ public sealed class FitnessDb
         if (plan.Id == 0)
         {
             command.CommandText = _database.IsPostgres
-                ? "INSERT INTO WorkoutPlans(Name,Goal,Level,DurationWeeks,Description,OwnerUserId) VALUES($name,$goal,$level,$weeks,$description,$ownerUserId) RETURNING Id;"
-                : "INSERT INTO WorkoutPlans(Name,Goal,Level,DurationWeeks,Description,OwnerUserId) VALUES($name,$goal,$level,$weeks,$description,$ownerUserId); SELECT last_insert_rowid();";
+                ? "INSERT INTO WorkoutPlans(Name,Goal,Level,DurationWeeks,Description,OwnerUserId) VALUES(@name,@goal,@level,@weeks,@description,@ownerUserId) RETURNING Id;"
+                : "INSERT INTO WorkoutPlans(Name,Goal,Level,DurationWeeks,Description,OwnerUserId) VALUES(@name,@goal,@level,@weeks,@description,@ownerUserId); SELECT last_insert_rowid();";
         }
         else
         {
-            var visibility = isAdmin || ownerUserId is null ? "" : " AND (OwnerUserId IS NULL OR OwnerUserId = $ownerUserId)";
-            command.CommandText = $"UPDATE WorkoutPlans SET Name=$name,Goal=$goal,Level=$level,DurationWeeks=$weeks,Description=$description WHERE Id=$id{visibility}; SELECT $id;";
+            var visibility = isAdmin || ownerUserId is null ? "" : " AND (OwnerUserId IS NULL OR OwnerUserId = @ownerUserId)";
+            command.CommandText = $"UPDATE WorkoutPlans SET Name=@name,Goal=@goal,Level=@level,DurationWeeks=@weeks,Description=@description WHERE Id=@id{visibility}; SELECT @id;";
         }
 
-        Add(command, "$id", plan.Id);
-        Add(command, "$name", plan.Name.Trim());
-        Add(command, "$goal", plan.Goal.Trim());
-        Add(command, "$level", plan.Level.Trim());
-        Add(command, "$weeks", plan.DurationWeeks);
-        Add(command, "$description", plan.Description?.Trim() ?? "");
-        Add(command, "$ownerUserId", ownerUserId is null ? DBNull.Value : ownerUserId.Value);
+        Add(command, "@id", plan.Id);
+        Add(command, "@name", plan.Name.Trim());
+        Add(command, "@goal", plan.Goal.Trim());
+        Add(command, "@level", plan.Level.Trim());
+        Add(command, "@weeks", plan.DurationWeeks);
+        Add(command, "@description", plan.Description?.Trim() ?? "");
+        Add(command, "@ownerUserId", ownerUserId is null ? DBNull.Value : ownerUserId.Value);
         return Convert.ToInt32(command.ExecuteScalar());
     }
 
@@ -256,10 +256,10 @@ public sealed class FitnessDb
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        var visibility = isAdmin || userId is null ? "" : " AND (OwnerUserId IS NULL OR OwnerUserId = $userId)";
-        command.CommandText = $"DELETE FROM WorkoutPlans WHERE Id=$id{visibility}";
-        Add(command, "$id", id);
-        if (!isAdmin && userId.HasValue) Add(command, "$userId", userId.Value);
+        var visibility = isAdmin || userId is null ? "" : " AND (OwnerUserId IS NULL OR OwnerUserId = @userId)";
+        command.CommandText = $"DELETE FROM WorkoutPlans WHERE Id=@id{visibility}";
+        Add(command, "@id", id);
+        if (!isAdmin && userId.HasValue) Add(command, "@userId", userId.Value);
         command.ExecuteNonQuery();
     }
 
@@ -270,12 +270,12 @@ public sealed class FitnessDb
         var favorite = userId.HasValue
             ? (_database.IsPostgres ? "CASE WHEN f.UserId IS NULL THEN FALSE ELSE TRUE END" : "CASE WHEN f.UserId IS NULL THEN 0 ELSE 1 END")
             : "e.IsFavorite";
-        var join = userId.HasValue ? "LEFT JOIN Favorites f ON f.ExerciseId = e.Id AND f.UserId = $userId" : "";
-        command.CommandText = $"SELECT e.Id,e.Name,e.MuscleGroup,e.Difficulty,e.DurationMinutes,{favorite} AS IsFavorite FROM Exercises e {join} WHERE ($query='' OR e.Name LIKE $pattern OR e.MuscleGroup LIKE $pattern) ORDER BY IsFavorite DESC, e.Name";
+        var join = userId.HasValue ? "LEFT JOIN Favorites f ON f.ExerciseId = e.Id AND f.UserId = @userId" : "";
+        command.CommandText = $"SELECT e.Id,e.Name,e.MuscleGroup,e.Difficulty,e.DurationMinutes,{favorite} AS IsFavorite FROM Exercises e {join} WHERE (@query='' OR e.Name LIKE @pattern OR e.MuscleGroup LIKE @pattern) ORDER BY IsFavorite DESC, e.Name";
         var term = query?.Trim() ?? "";
-        Add(command, "$query", term);
-        Add(command, "$pattern", $"%{term}%");
-        if (userId.HasValue) Add(command, "$userId", userId.Value);
+        Add(command, "@query", term);
+        Add(command, "@pattern", $"%{term}%");
+        if (userId.HasValue) Add(command, "@userId", userId.Value);
         using var reader = command.ExecuteReader();
         var result = new List<Exercise>();
         while (reader.Read()) result.Add(new Exercise { Id = reader.GetInt32(0), Name = reader.GetString(1), MuscleGroup = reader.GetString(2), Difficulty = reader.GetString(3), DurationMinutes = reader.GetInt32(4), IsFavorite = Convert.ToBoolean(reader.GetValue(5)) });
@@ -288,22 +288,22 @@ public sealed class FitnessDb
         using var command = connection.CreateCommand();
         if (userId is null)
         {
-            command.CommandText = "UPDATE Exercises SET IsFavorite = CASE IsFavorite WHEN 1 THEN 0 ELSE 1 END WHERE Id=$id";
-            Add(command, "$id", id);
+            command.CommandText = "UPDATE Exercises SET IsFavorite = CASE IsFavorite WHEN 1 THEN 0 ELSE 1 END WHERE Id=@id";
+            Add(command, "@id", id);
             command.ExecuteNonQuery();
             return;
         }
 
-        command.CommandText = "SELECT 1 FROM Favorites WHERE UserId=$userId AND ExerciseId=$id";
-        Add(command, "$userId", userId.Value);
-        Add(command, "$id", id);
+        command.CommandText = "SELECT 1 FROM Favorites WHERE UserId=@userId AND ExerciseId=@id";
+        Add(command, "@userId", userId.Value);
+        Add(command, "@id", id);
         var exists = command.ExecuteScalar() is not null;
         command.Parameters.Clear();
         command.CommandText = exists
-            ? "DELETE FROM Favorites WHERE UserId=$userId AND ExerciseId=$id"
-            : (_database.IsPostgres ? "INSERT INTO Favorites(UserId,ExerciseId) VALUES($userId,$id) ON CONFLICT DO NOTHING" : "INSERT OR IGNORE INTO Favorites(UserId,ExerciseId) VALUES($userId,$id)");
-        Add(command, "$userId", userId.Value);
-        Add(command, "$id", id);
+            ? "DELETE FROM Favorites WHERE UserId=@userId AND ExerciseId=@id"
+            : (_database.IsPostgres ? "INSERT INTO Favorites(UserId,ExerciseId) VALUES(@userId,@id) ON CONFLICT DO NOTHING" : "INSERT OR IGNORE INTO Favorites(UserId,ExerciseId) VALUES(@userId,@id)");
+        Add(command, "@userId", userId.Value);
+        Add(command, "@id", id);
         command.ExecuteNonQuery();
     }
 
@@ -314,14 +314,14 @@ public sealed class FitnessDb
         {
             using var command = connection.CreateCommand();
             command.CommandText = sql;
-            if (userId.HasValue) Add(command, "$userId", userId.Value);
+            if (userId.HasValue) Add(command, "@userId", userId.Value);
             return Convert.ToInt32(command.ExecuteScalar());
         }
 
-        var favoriteCountSql = userId.HasValue ? "SELECT COUNT(*) FROM Favorites WHERE UserId=$userId" : "SELECT COUNT(*) FROM Exercises WHERE IsFavorite=1";
+        var favoriteCountSql = userId.HasValue ? "SELECT COUNT(*) FROM Favorites WHERE UserId=@userId" : "SELECT COUNT(*) FROM Exercises WHERE IsFavorite=1";
         return new DashboardViewModel
         {
-            PlanCount = Scalar(isAdmin || userId is null ? "SELECT COUNT(*) FROM WorkoutPlans" : "SELECT COUNT(*) FROM WorkoutPlans WHERE OwnerUserId IS NULL OR OwnerUserId=$userId"),
+            PlanCount = Scalar(isAdmin || userId is null ? "SELECT COUNT(*) FROM WorkoutPlans" : "SELECT COUNT(*) FROM WorkoutPlans WHERE OwnerUserId IS NULL OR OwnerUserId=@userId"),
             ExerciseCount = Scalar("SELECT COUNT(*) FROM Exercises"),
             FavoriteCount = Scalar(favoriteCountSql),
             TotalMinutes = Scalar("SELECT COALESCE(SUM(DurationMinutes),0) FROM Exercises"),

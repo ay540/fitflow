@@ -31,8 +31,8 @@ public sealed class AuthDb
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id,DisplayName,Email,PasswordHash,IsActive FROM Users WHERE lower(Email)=lower($email)";
-        Add(command, "$email", email.Trim());
+        command.CommandText = "SELECT Id,DisplayName,Email,PasswordHash,IsActive FROM Users WHERE lower(Email)=lower(@email)";
+        Add(command, "@email", email.Trim());
         using var reader = command.ExecuteReader();
         if (!reader.Read()) return null;
         var user = new AuthUser
@@ -49,8 +49,8 @@ public sealed class AuthDb
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id,DisplayName,Email,PasswordHash,IsActive FROM Users WHERE Id=$id";
-        Add(command, "$id", id);
+        command.CommandText = "SELECT Id,DisplayName,Email,PasswordHash,IsActive FROM Users WHERE Id=@id";
+        Add(command, "@id", id);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) return null;
         var user = new AuthUser
@@ -73,18 +73,18 @@ public sealed class AuthDb
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = _database.IsPostgres
-                ? "INSERT INTO Users(DisplayName,Email,PasswordHash,IsActive) VALUES($displayName,$email,$passwordHash,TRUE) RETURNING Id"
-                : "INSERT INTO Users(DisplayName,Email,PasswordHash,IsActive) VALUES($displayName,$email,$passwordHash,1); SELECT last_insert_rowid()";
-            Add(command, "$displayName", displayName.Trim());
-            Add(command, "$email", email.Trim().ToLowerInvariant());
-            Add(command, "$passwordHash", passwordHash);
+                ? "INSERT INTO Users(DisplayName,Email,PasswordHash,IsActive) VALUES(@displayName,@email,@passwordHash,TRUE) RETURNING Id"
+                : "INSERT INTO Users(DisplayName,Email,PasswordHash,IsActive) VALUES(@displayName,@email,@passwordHash,1); SELECT last_insert_rowid()";
+            Add(command, "@displayName", displayName.Trim());
+            Add(command, "@email", email.Trim().ToLowerInvariant());
+            Add(command, "@passwordHash", passwordHash);
             var userId = Convert.ToInt32(command.ExecuteScalar());
             using var role = connection.CreateCommand();
             role.Transaction = transaction;
             role.CommandText = _database.IsPostgres
-                ? "INSERT INTO UserRoles(UserId,RoleId) SELECT $userId,Id FROM Roles WHERE Name='User' ON CONFLICT DO NOTHING"
-                : "INSERT OR IGNORE INTO UserRoles(UserId,RoleId) SELECT $userId,Id FROM Roles WHERE Name='User'";
-            Add(role, "$userId", userId);
+                ? "INSERT INTO UserRoles(UserId,RoleId) SELECT @userId,Id FROM Roles WHERE Name='User' ON CONFLICT DO NOTHING"
+                : "INSERT OR IGNORE INTO UserRoles(UserId,RoleId) SELECT @userId,Id FROM Roles WHERE Name='User'";
+            Add(role, "@userId", userId);
             role.ExecuteNonQuery();
             transaction.Commit();
             return userId;
@@ -120,9 +120,9 @@ public sealed class AuthDb
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Users SET IsActive=$isActive WHERE Id=$id";
-        Add(command, "$isActive", isActive);
-        Add(command, "$id", id);
+        command.CommandText = "UPDATE Users SET IsActive=@isActive WHERE Id=@id";
+        Add(command, "@isActive", isActive);
+        Add(command, "@id", id);
         command.ExecuteNonQuery();
     }
 
@@ -132,10 +132,10 @@ public sealed class AuthDb
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = enabled
-            ? (_database.IsPostgres ? "INSERT INTO UserRoles(UserId,RoleId) SELECT $userId,Id FROM Roles WHERE Name=$role ON CONFLICT DO NOTHING" : "INSERT OR IGNORE INTO UserRoles(UserId,RoleId) SELECT $userId,Id FROM Roles WHERE Name=$role")
-            : "DELETE FROM UserRoles WHERE UserId=$userId AND RoleId=(SELECT Id FROM Roles WHERE Name=$role)";
-        Add(command, "$userId", userId);
-        Add(command, "$role", roleName);
+            ? (_database.IsPostgres ? "INSERT INTO UserRoles(UserId,RoleId) SELECT @userId,Id FROM Roles WHERE Name=@role ON CONFLICT DO NOTHING" : "INSERT OR IGNORE INTO UserRoles(UserId,RoleId) SELECT @userId,Id FROM Roles WHERE Name=@role")
+            : "DELETE FROM UserRoles WHERE UserId=@userId AND RoleId=(SELECT Id FROM Roles WHERE Name=@role)";
+        Add(command, "@userId", userId);
+        Add(command, "@role", roleName);
         command.ExecuteNonQuery();
     }
 
@@ -151,9 +151,9 @@ public sealed class AuthDb
 
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Users SET PasswordHash=$passwordHash,IsActive=TRUE WHERE Id=$id";
-        Add(command, "$passwordHash", PasswordService.Hash(password));
-        Add(command, "$id", existing.Id);
+        command.CommandText = "UPDATE Users SET PasswordHash=@passwordHash,IsActive=TRUE WHERE Id=@id";
+        Add(command, "@passwordHash", PasswordService.Hash(password));
+        Add(command, "@id", existing.Id);
         command.ExecuteNonQuery();
         SetRole(existing.Id, "Admin", true);
     }
@@ -161,8 +161,8 @@ public sealed class AuthDb
     private static int? FindIdByEmail(DbConnection connection, string email)
     {
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id FROM Users WHERE lower(Email)=lower($email)";
-        Add(command, "$email", email.Trim());
+        command.CommandText = "SELECT Id FROM Users WHERE lower(Email)=lower(@email)";
+        Add(command, "@email", email.Trim());
         var value = command.ExecuteScalar();
         return value is null || value is DBNull ? null : Convert.ToInt32(value);
     }
@@ -170,8 +170,8 @@ public sealed class AuthDb
     private static string[] GetRoles(DbConnection connection, int userId)
     {
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT r.Name FROM Roles r INNER JOIN UserRoles ur ON ur.RoleId=r.Id WHERE ur.UserId=$userId ORDER BY r.Name";
-        Add(command, "$userId", userId);
+        command.CommandText = "SELECT r.Name FROM Roles r INNER JOIN UserRoles ur ON ur.RoleId=r.Id WHERE ur.UserId=@userId ORDER BY r.Name";
+        Add(command, "@userId", userId);
         using var reader = command.ExecuteReader();
         var roles = new List<string>();
         while (reader.Read()) roles.Add(reader.GetString(0));
