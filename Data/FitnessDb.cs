@@ -221,18 +221,26 @@ public sealed class FitnessDb
             check.CommandText = $"PRAGMA table_info({table});";
         }
 
-        using var reader = check.ExecuteReader();
-        if (_database.IsPostgres)
+        var exists = false;
+        using (var reader = check.ExecuteReader())
         {
-            if (reader.Read()) return;
-        }
-        else
-        {
-            while (reader.Read())
+            if (_database.IsPostgres)
             {
-                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return;
+                exists = reader.Read();
+            }
+            else
+            {
+                while (reader.Read())
+                {
+                    if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
             }
         }
+        if (exists) return;
 
         using var alter = connection.CreateCommand();
         alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
