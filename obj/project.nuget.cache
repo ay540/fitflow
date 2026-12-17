@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "dgSpecHash": "sHdHu3evl5Y=",
+  "success": false,
+  "projectFilePath": "/Users/amir/Documents/Codex/2026-12-10/ghb/outputs/work/PipWebApp/PipWebApp.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1301",
+      "level": "Error",
+      "message": "Не удалось загрузить индекс служб для источника https://api.nuget.org/v3/index.json.\n  nodename nor servname provided, or not known (api.nuget.org:443)\n  nodename nor servname provided, or not known",
+      "projectPath": "/Users/amir/Documents/Codex/2026-12-10/ghb/outputs/work/PipWebApp/PipWebApp.csproj",
+      "filePath": "/Users/amir/Documents/Codex/2026-12-10/ghb/outputs/work/PipWebApp/PipWebApp.csproj",
+      "targetGraphs": []
+    }
+  ]
+}
