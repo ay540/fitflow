@@ -18,7 +18,7 @@ public sealed class PlansController : Controller
     {
         if (!ModelState.IsValid) return View(PreparePlan(plan));
         var planId = _db.SavePlan(plan, CurrentUserId, User.IsInRole("Admin"));
-        _db.SetPlanExercises(planId, plan.ExerciseIds);
+        _db.SetPlanExercises(planId, plan.ExerciseItems);
         TempData["Notice"] = "План добавлен в библиотеку.";
         return RedirectToAction(nameof(Index));
     }
@@ -46,7 +46,7 @@ public sealed class PlansController : Controller
         }
         if (!ModelState.IsValid) return View(PreparePlan(plan));
         _db.SavePlan(plan, CurrentUserId, User.IsInRole("Admin"));
-        _db.SetPlanExercises(plan.Id, plan.ExerciseIds);
+        _db.SetPlanExercises(plan.Id, plan.ExerciseItems);
         TempData["Notice"] = "Изменения сохранены.";
         return RedirectToAction(nameof(Index));
     }
@@ -79,7 +79,7 @@ public sealed class PlansController : Controller
             Description = source.Description
         };
         var newId = _db.SavePlan(copy, CurrentUserId);
-        _db.SetPlanExercises(newId, _db.GetPlanExerciseIds(source.Id));
+        _db.SetPlanExercises(newId, _db.GetPlanExerciseItems(source.Id));
         TempData["Notice"] = "Шаблон скопирован. Теперь его можно изменять и выполнять.";
         return RedirectToAction(nameof(Edit), new { id = newId });
     }
@@ -88,7 +88,7 @@ public sealed class PlansController : Controller
 
     private WorkoutPlan PreparePlan(WorkoutPlan plan)
     {
-        if (plan.Id != 0 && plan.ExerciseIds.Length == 0) plan.ExerciseIds = _db.GetPlanExerciseIds(plan.Id);
+        if (plan.ExerciseItems.Count == 0) plan.ExerciseItems = _db.GetPlanExerciseItems(plan.Id).ToList();
         plan.AvailableExercises = _db.GetExercises(CurrentUserId);
         return plan;
     }

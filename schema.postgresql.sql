@@ -56,6 +56,11 @@ CREATE TABLE IF NOT EXISTS exercises (
     difficulty TEXT NOT NULL,
     durationminutes INTEGER NOT NULL,
     isfavorite BOOLEAN NOT NULL DEFAULT FALSE,
+    instructions TEXT NOT NULL DEFAULT '',
+    tips TEXT NOT NULL DEFAULT '',
+    targetsets INTEGER NOT NULL DEFAULT 3,
+    targetrepetitions INTEGER NOT NULL DEFAULT 10,
+    restseconds INTEGER NOT NULL DEFAULT 60,
     musclegroupid INTEGER REFERENCES musclegroups(id),
     equipmentid INTEGER REFERENCES equipment(id),
     difficultylevelid INTEGER REFERENCES difficultylevels(id)
@@ -64,6 +69,13 @@ CREATE TABLE IF NOT EXISTS planexercises (
     planid INTEGER NOT NULL REFERENCES workoutplans(id) ON DELETE CASCADE,
     exerciseid INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
     position INTEGER NOT NULL DEFAULT 0,
+    customname TEXT NOT NULL DEFAULT '',
+    instructions TEXT NOT NULL DEFAULT '',
+    tips TEXT NOT NULL DEFAULT '',
+    targetsets INTEGER NOT NULL DEFAULT 3,
+    targetrepetitions INTEGER NOT NULL DEFAULT 10,
+    workseconds INTEGER NOT NULL DEFAULT 60,
+    restseconds INTEGER NOT NULL DEFAULT 60,
     PRIMARY KEY (planid, exerciseid)
 );
 CREATE TABLE IF NOT EXISTS workoutsessions (
@@ -71,12 +83,21 @@ CREATE TABLE IF NOT EXISTS workoutsessions (
     userid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     planid INTEGER NOT NULL REFERENCES workoutplans(id) ON DELETE CASCADE,
     startedat TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    scheduledfor TIMESTAMP,
     completedat TIMESTAMP,
     status TEXT NOT NULL DEFAULT 'planned'
 );
 CREATE TABLE IF NOT EXISTS sessionexercises (
     sessionid INTEGER NOT NULL REFERENCES workoutsessions(id) ON DELETE CASCADE,
     exerciseid INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL DEFAULT 0,
+    customname TEXT NOT NULL DEFAULT '',
+    instructions TEXT NOT NULL DEFAULT '',
+    tips TEXT NOT NULL DEFAULT '',
+    targetsets INTEGER NOT NULL DEFAULT 3,
+    targetrepetitions INTEGER NOT NULL DEFAULT 10,
+    workseconds INTEGER NOT NULL DEFAULT 60,
+    restseconds INTEGER NOT NULL DEFAULT 60,
     completed BOOLEAN NOT NULL DEFAULT FALSE,
     repetitions INTEGER NOT NULL DEFAULT 0,
     weightkg REAL,

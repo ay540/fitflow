@@ -1,62 +1,99 @@
 @model WorkoutSessionDetails
-@{ 
+@{
     ViewData["Title"] = "Тренировка";
     var session = Model.Session;
-    var statusLabel = session.Status == "completed" ? "Завершена" : "В процессе";
+    var statusLabel = session.Status switch
+    {
+        "completed" => "Завершена",
+        "planned" => "Запланирована",
+        _ => "В процессе"
+    };
+    var requestedStep = int.TryParse(Context.Request.Query["step"], out var parsedStep) ? parsedStep : 0;
+    var activeStep = Model.Exercises.Count == 0 ? 0 : Math.Clamp(requestedStep, 0, Model.Exercises.Count - 1);
+    var canLog = session.Status == "in_progress";
 }
 
 <section class="page-head workout-head">
     <div>
         <p class="eyebrow">ТРЕНИРОВКА №@session.Id</p>
         <h1>@session.PlanName</h1>
-        <p class="muted">Отмечай упражнения по мере выполнения и сохраняй свой результат.</p>
+        <p class="muted">@(session.ScheduledFor.HasValue ? $"Запланирована на {session.ScheduledFor.Value:dd.MM.yyyy HH:mm}" : "Проходи блоки по порядку и сохраняй результат.")</p>
     </div>
     <span class="status-pill @(session.Status == "completed" ? "is-active" : "is-progress")">@statusLabel</span>
 </section>
 
 <section class="workout-summary">
-    <div><span class="stat-label">ПРОГРЕСС</span><strong>@session.CompletedExerciseCount/@session.ExerciseCount</strong><span>упражнений выполнено</span></div>
-    <div><span class="stat-label">НАЧАЛО</span><strong>@session.StartedAt.ToString("HH:mm")</strong><span>@session.StartedAt.ToString("dd.MM.yyyy")</span></div>
-    <div><span class="stat-label">СОСТОЯНИЕ</span><strong>@(session.Status == "completed" ? "Готово" : "Делаем")</strong><span>@(session.CompletedAt.HasValue ? $"Закончена в {session.CompletedAt.Value:HH:mm}" : "Можно продолжить")</span></div>
+    <div><span class="stat-label">ПРОГРЕСС</span><strong>@session.CompletedExerciseCount/@session.ExerciseCount</strong><span>блоков выполнено</span></div>
+    <div><span class="stat-label">ФОРМАТ</span><strong>@Model.Exercises.Count</strong><span>шагов тренировки</span></div>
+    <div><span class="stat-label">СОСТОЯНИЕ</span><strong>@(session.Status == "completed" ? "Готово" : session.Status == "planned" ? "В планах" : "Делаем")</strong><span>@(session.CompletedAt.HasValue ? $"Закончена в {session.CompletedAt.Value:HH:mm}" : "Можно продолжить")</span></div>
 </section>
 
 @if (Model.Exercises.Any())
 {
-    <section class="workout-list">
-        @foreach (var exercise in Model.Exercises)
-        {
-            <article class="workout-exercise @(exercise.Completed ? "is-done" : "")">
-                <div class="workout-exercise-icon">@(exercise.Completed ? "✓" : "✦")</div>
-                <div class="workout-exercise-main">
-                    <div class="plan-top"><span class="tag">@exercise.MuscleGroup</span><span class="muted">@exercise.DurationMinutes минут</span></div>
-                    <h2>@exercise.Name</h2>
-                    <p class="muted">@exercise.Difficulty · внеси результат после выполнения</p>
-                </div>
-                <form asp-action="UpdateExercise" method="post" class="workout-exercise-form">
-                    <input type="hidden" name="sessionId" value="@session.Id" />
-                    <input type="hidden" name="exerciseId" value="@exercise.ExerciseId" />
-                    <label class="check-row"><input type="hidden" name="completed" value="false" /><input type="checkbox" name="completed" value="true" checked="@(exercise.Completed ? "checked" : null)" @(session.Status == "completed" ? "disabled" : null) /> <span>Выполнено</span></label>
-                    <div class="workout-inputs">
-                        <label>Повторения<input type="number" name="repetitions" min="0" max="10000" value="@exercise.Repetitions" @(session.Status == "completed" ? "disabled" : null) /></label>
-                        <label>Вес, кг<input type="number" name="weightKg" min="0" max="1000" step="0.1" value="@(exercise.WeightKg?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="—" @(session.Status == "completed" ? "disabled" : null) /></label>
+    <section class="workout-runner" data-workout-runner data-active-step="@activeStep">
+        <div class="workout-runner-head">
+            <div><p class="eyebrow">ПОШАГОВОЕ ПРОХОЖДЕНИЕ</p><h2>Блок <span data-runner-current>@(activeStep + 1)</span> из @Model.Exercises.Count</h2></div>
+            <div class="workout-step-dots" aria-label="Шаги тренировки">
+                @for (var index = 0; index < Model.Exercises.Count; index++)
+                {
+                    <button type="button" class="step-dot @(index == activeStep ? "is-current" : "") @(Model.Exercises[index].Completed ? "is-done" : "")" data-go-step="@index" aria-label="Открыть блок @(index + 1)">@((index + 1).ToString())</button>
+                }
+            </div>
+        </div>
+
+        <section class="workout-list">
+            @for (var index = 0; index < Model.Exercises.Count; index++)
+            {
+                var exercise = Model.Exercises[index];
+                var workSeconds = Math.Max(5, exercise.WorkSeconds);
+                <article class="workout-exercise workout-step @(index == activeStep ? "is-current" : "") @(exercise.Completed ? "is-done" : "")" data-workout-step="@index" data-work-seconds="@workSeconds" data-rest-seconds="@Math.Max(0, exercise.RestSeconds)">
+                    <div class="workout-exercise-icon">@(exercise.Completed ? "✓" : (index + 1).ToString())</div>
+                    <div class="workout-exercise-main">
+                        <div class="plan-top"><span class="tag">@exercise.MuscleGroup</span><span class="muted">@exercise.TargetSets подхода · @exercise.TargetRepetitions повторений</span></div>
+                        <h2><a class="exercise-name-link" asp-controller="Exercises" asp-action="Details" asp-route-id="@exercise.ExerciseId" asp-route-sessionId="@session.Id">@exercise.Name</a></h2>
+                        <p class="muted">@exercise.Difficulty · блок работы @TimeSpan.FromSeconds(workSeconds).ToString(workSeconds >= 3600 ? "hh\\:mm\\:ss" : "mm\\:ss") · отдых @exercise.RestSeconds сек.</p>
+                        <div class="workout-instructions"><strong>Как выполнять</strong><span>@exercise.Instructions</span>@if (!string.IsNullOrWhiteSpace(exercise.Tips)) { <small>Подсказка: @exercise.Tips</small> }</div>
+
+                        <div class="exercise-timer" data-timer-box>
+                            <span class="timer-phase" data-timer-phase>Работа</span>
+                            <strong data-timer>00:00</strong>
+                            <small data-timer-hint>Нажми «Запустить», когда начнёшь этот блок</small>
+                            <div class="timer-actions"><button class="button primary" type="button" data-timer-toggle>Запустить</button><button class="button secondary" type="button" data-timer-reset>Сбросить</button></div>
+                        </div>
                     </div>
-                    @if (session.Status != "completed")
-                    {
-                        <button class="button secondary" type="submit">Сохранить результат</button>
-                    }
-                </form>
-            </article>
-        }
+                    <div class="workout-exercise-form">
+                        @if (canLog)
+                        {
+                            <form asp-action="UpdateExercise" method="post">
+                                <input type="hidden" name="sessionId" value="@session.Id" />
+                                <input type="hidden" name="exerciseId" value="@exercise.ExerciseId" />
+                                <input type="hidden" name="step" value="@index" />
+                                <label class="check-row"><input type="hidden" name="completed" value="false" /><input type="checkbox" name="completed" value="true" checked="@(exercise.Completed ? "checked" : null)" /> <span>Блок выполнен</span></label>
+                                <div class="workout-inputs"><label>Фактические повторения<input type="number" name="repetitions" min="0" max="10000" value="@exercise.Repetitions" /></label><label>Вес, кг<input type="number" name="weightKg" min="0" max="1000" step="0.1" value="@(exercise.WeightKg?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="—" /></label></div>
+                                <button class="button secondary" type="submit">Сохранить результат</button>
+                            </form>
+                        }
+                        else if (session.Status == "planned")
+                        {
+                            <form asp-action="Begin" method="post"><input type="hidden" name="id" value="@session.Id" /><button class="button primary" type="submit">Начать тренировку</button></form>
+                        }
+                        else
+                        {
+                            <div class="completed-result"><strong>Результат сохранён</strong><span>@exercise.Repetitions повторений@(exercise.WeightKg.HasValue ? $" · {exercise.WeightKg:0.##} кг" : "")</span></div>
+                        }
+                    </div>
+                    <div class="workout-step-navigation"><button type="button" class="button secondary" data-prev-step="@index" @(index == 0 ? "disabled" : null)>← Назад</button><button type="button" class="button secondary" data-next-step="@index" @(index == Model.Exercises.Count - 1 ? "disabled" : null)>Следующий блок →</button></div>
+                </article>
+            }
+        </section>
     </section>
 }
 
 <div class="form-actions workout-actions">
+    <a class="button secondary" asp-action="Calendar">Календарь</a>
     <a class="button secondary" asp-action="Index">История тренировок</a>
-    @if (session.Status != "completed")
+    @if (session.Status == "in_progress")
     {
-        <form asp-action="Complete" method="post">
-            <input type="hidden" name="id" value="@session.Id" />
-            <button class="button primary" type="submit">Закончить тренировку</button>
-        </form>
+        <form asp-action="Complete" method="post"><input type="hidden" name="id" value="@session.Id" /><button class="button primary" type="submit">Закончить тренировку</button></form>
     }
 </div>

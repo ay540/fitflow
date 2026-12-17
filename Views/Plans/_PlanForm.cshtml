@@ -28,17 +28,34 @@
         </label>
 
         <fieldset class="exercise-picker">
-            <legend>Упражнения в плане</legend>
-            <p class="field-hint">Выбери упражнения, которые будут входить в тренировку. Их можно будет отмечать выполненными.</p>
-            @if (Model.AvailableExercises.Any())
+            <legend>Упражнения и ход тренировки</legend>
+            <p class="field-hint">Отметь нужные блоки и настрой для каждого технику, подходы, таймер работы и отдых. Порядок блоков — сверху вниз.</p>
+            @if (Model.ExerciseItems.Any())
             {
-                <div class="exercise-picker-grid">
-                    @foreach (var exercise in Model.AvailableExercises)
+                <div class="plan-exercise-editor">
+                    @for (var index = 0; index < Model.ExerciseItems.Count; index++)
                     {
-                        <label class="exercise-option">
-                            <input type="checkbox" name="ExerciseIds" value="@exercise.Id" checked="@(Model.ExerciseIds.Contains(exercise.Id) ? "checked" : null)" />
-                            <span><strong>@exercise.Name</strong><small>@exercise.MuscleGroup · @exercise.DurationMinutes минут</small></span>
-                        </label>
+                        var item = Model.ExerciseItems[index];
+                        <article class="plan-exercise-editor-card @(item.Selected ? "is-selected" : "")">
+                            <input type="hidden" name="ExerciseItems[@index].ExerciseId" value="@item.ExerciseId" />
+                            <input type="hidden" name="ExerciseItems[@index].Selected" value="false" />
+                            <label class="exercise-option exercise-option-main">
+                                <input type="checkbox" name="ExerciseItems[@index].Selected" value="true" checked="@(item.Selected ? "checked" : null)" />
+                                <span><strong>@item.ExerciseName</strong><small>@item.MuscleGroup · @item.Difficulty</small></span>
+                            </label>
+                            <div class="plan-exercise-settings">
+                                <label>Название блока<input type="text" name="ExerciseItems[@index].CustomName" value="@item.CustomName" placeholder="Оставь пустым — будет название упражнения" /></label>
+                                <label class="wide-field">Техника выполнения<textarea name="ExerciseItems[@index].Instructions" rows="3">@item.Instructions</textarea></label>
+                                <label class="wide-field">Подсказки и безопасность<textarea name="ExerciseItems[@index].Tips" rows="2">@item.Tips</textarea></label>
+                                <div class="form-row plan-exercise-numbers">
+                                    <label>Порядок<input type="number" name="ExerciseItems[@index].Position" min="1" max="100" value="@(item.Position > 0 ? item.Position : index + 1)" /></label>
+                                    <label>Подходы<input type="number" name="ExerciseItems[@index].TargetSets" min="1" max="50" value="@item.TargetSets" /></label>
+                                    <label>Повторения<input type="number" name="ExerciseItems[@index].TargetRepetitions" min="1" max="10000" value="@item.TargetRepetitions" /></label>
+                                    <label>Работа, сек.<input type="number" name="ExerciseItems[@index].WorkSeconds" min="5" max="7200" value="@item.WorkSeconds" /></label>
+                                    <label>Отдых, сек.<input type="number" name="ExerciseItems[@index].RestSeconds" min="0" max="3600" value="@item.RestSeconds" /></label>
+                                </div>
+                            </div>
+                        </article>
                     }
                 </div>
             }

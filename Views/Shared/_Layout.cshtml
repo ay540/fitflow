@@ -6,7 +6,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#20352b" />
+    <meta name="theme-color" content="#1e3038" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <title>@ViewData["Title"] · FitFlow</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
@@ -14,15 +15,16 @@
     <a class="skip-link" href="#main-content">К содержимому</a>
     <header class="topbar">
         <a class="brand" asp-controller="Home" asp-action="Index" aria-label="FitFlow, главная">
-            <span class="brand-mark" aria-hidden="true">FF</span>
-            <span>FitFlow</span>
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" role="img"><circle cx="29" cy="8" r="3.5"></circle><path d="M26 14l-7 7 8 4 7 9M22 18l-9-3M20 22l-9 10"></path><path class="brand-spark" d="M7 25h5"></path></svg></span>
+            <span class="brand-word"><strong>Fit</strong>Flow</span>
         </a>
         <nav aria-label="Основная навигация">
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <a class="nav-link @(currentController == "Plans" ? "is-active" : "")" asp-controller="Plans" asp-action="Index" aria-current="@(currentController == "Plans" ? "page" : null)">Планы</a>
                 <a class="nav-link @(currentController == "Exercises" ? "is-active" : "")" asp-controller="Exercises" asp-action="Index" aria-current="@(currentController == "Exercises" ? "page" : null)">Упражнения</a>
-                <a class="nav-link @(currentController == "Workout" ? "is-active" : "")" asp-controller="Workout" asp-action="Index" aria-current="@(currentController == "Workout" ? "page" : null)">Тренировки</a>
+                <a class="nav-link @(currentController == "Workout" && ViewContext.RouteData.Values["action"]?.ToString() != "Calendar" ? "is-active" : "")" asp-controller="Workout" asp-action="Index" aria-current="@(currentController == "Workout" && ViewContext.RouteData.Values["action"]?.ToString() != "Calendar" ? "page" : null)">Тренировки</a>
+                <a class="nav-link @(currentController == "Workout" && ViewContext.RouteData.Values["action"]?.ToString() == "Calendar" ? "is-active" : "")" asp-controller="Workout" asp-action="Calendar">Календарь</a>
                 <a class="button primary nav-cta" asp-controller="Plans" asp-action="Create">Новый план</a>
                 <span class="user-area"><a class="user-name profile-link" asp-controller="Profile" asp-action="Index">@User.Identity.Name</a>@if (User.IsInRole("Admin")) { <a class="admin-link" asp-controller="Admin" asp-action="Index">Админ</a> }<form asp-controller="Account" asp-action="Logout" method="post"><button class="logout-button" type="submit">Выйти</button></form></span>
             }

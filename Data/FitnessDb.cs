@@ -57,23 +57,33 @@ public sealed class FitnessDb
             CREATE TABLE IF NOT EXISTS Exercises (
                 Id {id}, Name TEXT NOT NULL, MuscleGroup TEXT NOT NULL, Difficulty TEXT NOT NULL,
                 DurationMinutes INTEGER NOT NULL, IsFavorite {boolean} NOT NULL DEFAULT {falseValue},
+                Instructions TEXT NOT NULL DEFAULT '', Tips TEXT NOT NULL DEFAULT '',
+                TargetSets INTEGER NOT NULL DEFAULT 3, TargetRepetitions INTEGER NOT NULL DEFAULT 10,
+                RestSeconds INTEGER NOT NULL DEFAULT 60,
                 MuscleGroupId INTEGER, EquipmentId INTEGER, DifficultyLevelId INTEGER,
                 FOREIGN KEY (MuscleGroupId) REFERENCES MuscleGroups(Id), FOREIGN KEY (EquipmentId) REFERENCES Equipment(Id),
                 FOREIGN KEY (DifficultyLevelId) REFERENCES DifficultyLevels(Id)
             );
             CREATE TABLE IF NOT EXISTS PlanExercises (
                 PlanId INTEGER NOT NULL, ExerciseId INTEGER NOT NULL, Position INTEGER NOT NULL DEFAULT 0,
+                CustomName TEXT NOT NULL DEFAULT '', Instructions TEXT NOT NULL DEFAULT '', Tips TEXT NOT NULL DEFAULT '',
+                TargetSets INTEGER NOT NULL DEFAULT 3, TargetRepetitions INTEGER NOT NULL DEFAULT 10,
+                WorkSeconds INTEGER NOT NULL DEFAULT 60, RestSeconds INTEGER NOT NULL DEFAULT 60,
                 PRIMARY KEY (PlanId, ExerciseId), FOREIGN KEY (PlanId) REFERENCES WorkoutPlans(Id) ON DELETE CASCADE,
                 FOREIGN KEY (ExerciseId) REFERENCES Exercises(Id) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS WorkoutSessions (
                 Id {id}, UserId INTEGER NOT NULL, PlanId INTEGER NOT NULL,
-                StartedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, CompletedAt TIMESTAMP,
+                StartedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, ScheduledFor TIMESTAMP, CompletedAt TIMESTAMP,
                 Status TEXT NOT NULL DEFAULT 'planned', FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE,
                 FOREIGN KEY (PlanId) REFERENCES WorkoutPlans(Id) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS SessionExercises (
-                SessionId INTEGER NOT NULL, ExerciseId INTEGER NOT NULL, Completed {boolean} NOT NULL DEFAULT {falseValue},
+                SessionId INTEGER NOT NULL, ExerciseId INTEGER NOT NULL, Position INTEGER NOT NULL DEFAULT 0,
+                CustomName TEXT NOT NULL DEFAULT '', Instructions TEXT NOT NULL DEFAULT '', Tips TEXT NOT NULL DEFAULT '',
+                TargetSets INTEGER NOT NULL DEFAULT 3, TargetRepetitions INTEGER NOT NULL DEFAULT 10,
+                WorkSeconds INTEGER NOT NULL DEFAULT 60, RestSeconds INTEGER NOT NULL DEFAULT 60,
+                Completed {boolean} NOT NULL DEFAULT {falseValue},
                 Repetitions INTEGER NOT NULL DEFAULT 0, WeightKg REAL, PRIMARY KEY (SessionId, ExerciseId),
                 FOREIGN KEY (SessionId) REFERENCES WorkoutSessions(Id) ON DELETE CASCADE,
                 FOREIGN KEY (ExerciseId) REFERENCES Exercises(Id) ON DELETE CASCADE
@@ -99,7 +109,28 @@ public sealed class FitnessDb
         EnsureColumn(connection, "Exercises", "MuscleGroupId", "INTEGER REFERENCES MuscleGroups(Id)");
         EnsureColumn(connection, "Exercises", "EquipmentId", "INTEGER REFERENCES Equipment(Id)");
         EnsureColumn(connection, "Exercises", "DifficultyLevelId", "INTEGER REFERENCES DifficultyLevels(Id)");
+        EnsureColumn(connection, "Exercises", "Instructions", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "Exercises", "Tips", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "Exercises", "TargetSets", "INTEGER NOT NULL DEFAULT 3");
+        EnsureColumn(connection, "Exercises", "TargetRepetitions", "INTEGER NOT NULL DEFAULT 10");
+        EnsureColumn(connection, "Exercises", "RestSeconds", "INTEGER NOT NULL DEFAULT 60");
         EnsureColumn(connection, "PlanExercises", "Position", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, "PlanExercises", "CustomName", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "PlanExercises", "Instructions", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "PlanExercises", "Tips", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "PlanExercises", "TargetSets", "INTEGER NOT NULL DEFAULT 3");
+        EnsureColumn(connection, "PlanExercises", "TargetRepetitions", "INTEGER NOT NULL DEFAULT 10");
+        EnsureColumn(connection, "PlanExercises", "WorkSeconds", "INTEGER NOT NULL DEFAULT 60");
+        EnsureColumn(connection, "PlanExercises", "RestSeconds", "INTEGER NOT NULL DEFAULT 60");
+        EnsureColumn(connection, "SessionExercises", "Position", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, "SessionExercises", "CustomName", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "SessionExercises", "Instructions", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "SessionExercises", "Tips", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "SessionExercises", "TargetSets", "INTEGER NOT NULL DEFAULT 3");
+        EnsureColumn(connection, "SessionExercises", "TargetRepetitions", "INTEGER NOT NULL DEFAULT 10");
+        EnsureColumn(connection, "SessionExercises", "WorkSeconds", "INTEGER NOT NULL DEFAULT 60");
+        EnsureColumn(connection, "SessionExercises", "RestSeconds", "INTEGER NOT NULL DEFAULT 60");
+        EnsureColumn(connection, "WorkoutSessions", "ScheduledFor", "TIMESTAMP");
         using (var indexes = connection.CreateCommand())
         {
             indexes.CommandText = "CREATE INDEX IF NOT EXISTS IX_WorkoutPlans_OwnerUserId ON WorkoutPlans(OwnerUserId); CREATE INDEX IF NOT EXISTS IX_Favorites_UserId ON Favorites(UserId);";
@@ -128,6 +159,10 @@ public sealed class FitnessDb
                 (2, 'Мобильность плеч', 'Плечи', 'Начальный', 15, {falseValue}),
                 (3, 'Интервальный бег', 'Кардио', 'Продвинутый', 30, {trueValue}),
                 (4, 'Растяжка после тренировки', 'Гибкость', 'Начальный', 12, {falseValue}){ignore};
+            UPDATE Exercises SET Instructions='Встань устойчиво, удерживай корпус ровно и выполняй движение плавно. Работай в полной комфортной амплитуде, не задерживая дыхание.', Tips='Следи, чтобы колени и спина оставались в нейтральном положении. Не увеличивай вес, если теряется техника.', TargetSets=3, TargetRepetitions=10, RestSeconds=90 WHERE Id=1;
+            UPDATE Exercises SET Instructions='Подними руки до удобной высоты, мягко отведи плечи назад и выполни круговые движения без рывков. Двигайся медленно и контролируемо.', Tips='Не поднимай плечи к ушам. При боли уменьши амплитуду или остановись.', TargetSets=2, TargetRepetitions=12, RestSeconds=45 WHERE Id=2;
+            UPDATE Exercises SET Instructions='Начни с лёгкой разминки, затем чередуй быстрый отрезок и спокойное восстановление. Держи корпус слегка наклонённым вперёд и приземляйся мягко.', Tips='Не стартуй на максимальной скорости. Если сбилось дыхание, перейди на шаг и восстановись.', TargetSets=6, TargetRepetitions=1, RestSeconds=60 WHERE Id=3;
+            UPDATE Exercises SET Instructions='Ляг или встань в устойчивое положение, медленно войди в растяжку и удерживай её без пружинящих движений. Дыши ровно.', Tips='Растяжение допустимо, резкая боль — нет. После тренировки лучше двигаться мягко и не спешить.', TargetSets=2, TargetRepetitions=1, RestSeconds=30 WHERE Id=4;
             {insert} WorkoutPlans(Id, Name, Goal, Level, DurationWeeks, Description) VALUES
                 (1, 'Старт без перегрузки', 'Общая форма', 'Начальный', 4, 'Мягкий план для возвращения к регулярным занятиям.'),
                 (2, 'Сильное тело', 'Сила', 'Средний', 8, 'Три тренировки в неделю с постепенным увеличением нагрузки.'),
@@ -246,6 +281,46 @@ public sealed class FitnessDb
         return ids.ToArray();
     }
 
+    public IReadOnlyList<PlanExerciseConfig> GetPlanExerciseItems(int planId)
+    {
+        using var connection = _database.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT e.Id, e.Name, e.MuscleGroup, e.Difficulty, e.DurationMinutes,
+                   e.Instructions, e.Tips, e.TargetSets, e.TargetRepetitions, e.RestSeconds,
+                   pe.PlanId, pe.Position, pe.CustomName, pe.Instructions, pe.Tips,
+                   pe.TargetSets, pe.TargetRepetitions, pe.WorkSeconds, pe.RestSeconds
+            FROM Exercises e
+            LEFT JOIN PlanExercises pe ON pe.ExerciseId=e.Id AND pe.PlanId=@planId
+            ORDER BY CASE WHEN pe.Position IS NULL THEN 1 ELSE 0 END, pe.Position, e.Name;
+            """;
+        Add(command, "@planId", planId);
+        using var reader = command.ExecuteReader();
+        var result = new List<PlanExerciseConfig>();
+        while (reader.Read())
+        {
+            var selected = !reader.IsDBNull(10);
+            var defaultWorkSeconds = reader.GetInt32(4) * 60;
+            result.Add(new PlanExerciseConfig
+            {
+                ExerciseId = reader.GetInt32(0),
+                ExerciseName = reader.GetString(1),
+                MuscleGroup = reader.GetString(2),
+                Difficulty = reader.GetString(3),
+                Selected = selected,
+                Position = selected && !reader.IsDBNull(11) ? reader.GetInt32(11) : 0,
+                CustomName = selected && !reader.IsDBNull(12) ? reader.GetString(12) : "",
+                Instructions = selected && !reader.IsDBNull(13) && !string.IsNullOrWhiteSpace(reader.GetString(13)) ? reader.GetString(13) : reader.GetString(5),
+                Tips = selected && !reader.IsDBNull(14) && !string.IsNullOrWhiteSpace(reader.GetString(14)) ? reader.GetString(14) : reader.GetString(6),
+                TargetSets = selected && !reader.IsDBNull(15) ? reader.GetInt32(15) : reader.GetInt32(7),
+                TargetRepetitions = selected && !reader.IsDBNull(16) ? reader.GetInt32(16) : reader.GetInt32(8),
+                WorkSeconds = selected && !reader.IsDBNull(17) ? reader.GetInt32(17) : defaultWorkSeconds,
+                RestSeconds = selected && !reader.IsDBNull(18) ? reader.GetInt32(18) : reader.GetInt32(9)
+            });
+        }
+        return result;
+    }
+
     public void SetPlanExercises(int planId, IEnumerable<int>? exerciseIds)
     {
         var ids = (exerciseIds ?? []).Distinct().ToArray();
@@ -270,6 +345,52 @@ public sealed class FitnessDb
             Add(insert, "@planId", planId);
             Add(insert, "@exerciseId", ids[index]);
             Add(insert, "@position", index + 1);
+            insert.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    public void SetPlanExercises(int planId, IEnumerable<PlanExerciseConfig>? exerciseItems)
+    {
+        var selected = (exerciseItems ?? [])
+            .Where(item => item.Selected)
+            .OrderBy(item => item.Position > 0 ? item.Position : int.MaxValue)
+            .Select((item, index) => new
+            {
+                Item = item,
+                Position = index + 1
+            })
+            .ToArray();
+
+        using var connection = _database.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        using (var delete = connection.CreateCommand())
+        {
+            delete.Transaction = transaction;
+            delete.CommandText = "DELETE FROM PlanExercises WHERE PlanId=@planId";
+            Add(delete, "@planId", planId);
+            delete.ExecuteNonQuery();
+        }
+
+        foreach (var entry in selected)
+        {
+            var item = entry.Item;
+            using var insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = _database.IsPostgres
+                ? "INSERT INTO PlanExercises(PlanId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds) VALUES(@planId,@exerciseId,@position,@customName,@instructions,@tips,@targetSets,@targetRepetitions,@workSeconds,@restSeconds) ON CONFLICT DO NOTHING"
+                : "INSERT OR IGNORE INTO PlanExercises(PlanId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds) VALUES(@planId,@exerciseId,@position,@customName,@instructions,@tips,@targetSets,@targetRepetitions,@workSeconds,@restSeconds)";
+            Add(insert, "@planId", planId);
+            Add(insert, "@exerciseId", item.ExerciseId);
+            Add(insert, "@position", entry.Position);
+            Add(insert, "@customName", item.CustomName?.Trim() ?? "");
+            Add(insert, "@instructions", item.Instructions?.Trim() ?? "");
+            Add(insert, "@tips", item.Tips?.Trim() ?? "");
+            Add(insert, "@targetSets", Math.Clamp(item.TargetSets, 1, 50));
+            Add(insert, "@targetRepetitions", Math.Clamp(item.TargetRepetitions, 1, 10000));
+            Add(insert, "@workSeconds", Math.Clamp(item.WorkSeconds, 5, 7200));
+            Add(insert, "@restSeconds", Math.Clamp(item.RestSeconds, 0, 3600));
             insert.ExecuteNonQuery();
         }
 
@@ -358,8 +479,8 @@ public sealed class FitnessDb
         {
             exercises.Transaction = transaction;
             exercises.CommandText = _database.IsPostgres
-                ? "INSERT INTO SessionExercises(SessionId,ExerciseId) SELECT @sessionId,ExerciseId FROM PlanExercises WHERE PlanId=@planId ON CONFLICT DO NOTHING"
-                : "INSERT OR IGNORE INTO SessionExercises(SessionId,ExerciseId) SELECT @sessionId,ExerciseId FROM PlanExercises WHERE PlanId=@planId";
+                ? "INSERT INTO SessionExercises(SessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds) SELECT @sessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds FROM PlanExercises WHERE PlanId=@planId ON CONFLICT DO NOTHING"
+                : "INSERT OR IGNORE INTO SessionExercises(SessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds) SELECT @sessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds FROM PlanExercises WHERE PlanId=@planId";
             Add(exercises, "@sessionId", sessionId);
             Add(exercises, "@planId", planId);
             exercises.ExecuteNonQuery();
@@ -369,19 +490,72 @@ public sealed class FitnessDb
         return sessionId;
     }
 
+    public int? ScheduleWorkout(int planId, int userId, DateTime scheduledFor, bool isAdmin = false)
+    {
+        using var connection = _database.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        var visibility = isAdmin ? "1 = 1" : "(p.OwnerUserId IS NULL OR p.OwnerUserId = @userId)";
+
+        using (var check = connection.CreateCommand())
+        {
+            check.Transaction = transaction;
+            check.CommandText = $"SELECT COUNT(*) FROM PlanExercises pe INNER JOIN WorkoutPlans p ON p.Id=pe.PlanId WHERE pe.PlanId=@planId AND {visibility}";
+            Add(check, "@planId", planId);
+            if (!isAdmin) Add(check, "@userId", userId);
+            if (Convert.ToInt32(check.ExecuteScalar()) == 0) return null;
+        }
+
+        int sessionId;
+        using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = _database.IsPostgres
+                ? "INSERT INTO WorkoutSessions(UserId,PlanId,ScheduledFor,Status) VALUES(@userId,@planId,@scheduledFor,'planned') RETURNING Id"
+                : "INSERT INTO WorkoutSessions(UserId,PlanId,ScheduledFor,Status) VALUES(@userId,@planId,@scheduledFor,'planned'); SELECT last_insert_rowid()";
+            Add(insert, "@userId", userId);
+            Add(insert, "@planId", planId);
+            Add(insert, "@scheduledFor", scheduledFor);
+            sessionId = Convert.ToInt32(insert.ExecuteScalar());
+        }
+
+        using (var exercises = connection.CreateCommand())
+        {
+            exercises.Transaction = transaction;
+            exercises.CommandText = _database.IsPostgres
+                ? "INSERT INTO SessionExercises(SessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds) SELECT @sessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds FROM PlanExercises WHERE PlanId=@planId ON CONFLICT DO NOTHING"
+                : "INSERT OR IGNORE INTO SessionExercises(SessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds) SELECT @sessionId,ExerciseId,Position,CustomName,Instructions,Tips,TargetSets,TargetRepetitions,WorkSeconds,RestSeconds FROM PlanExercises WHERE PlanId=@planId";
+            Add(exercises, "@sessionId", sessionId);
+            Add(exercises, "@planId", planId);
+            exercises.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+        return sessionId;
+    }
+
+    public bool BeginWorkout(int sessionId, int userId)
+    {
+        using var connection = _database.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE WorkoutSessions SET StartedAt=CURRENT_TIMESTAMP, Status='in_progress' WHERE Id=@sessionId AND UserId=@userId AND Status='planned'";
+        Add(command, "@sessionId", sessionId);
+        Add(command, "@userId", userId);
+        return command.ExecuteNonQuery() > 0;
+    }
+
     public IReadOnlyList<WorkoutSession> GetWorkoutSessions(int userId)
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT s.Id, s.PlanId, p.Name, s.Status, s.StartedAt, s.CompletedAt,
+            SELECT s.Id, s.PlanId, p.Name, s.Status, s.ScheduledFor, s.StartedAt, s.CompletedAt,
                    COUNT(se.ExerciseId) AS ExerciseCount,
                    COALESCE(SUM(CASE WHEN se.Completed THEN 1 ELSE 0 END), 0) AS CompletedExerciseCount
             FROM WorkoutSessions s
             INNER JOIN WorkoutPlans p ON p.Id=s.PlanId
             LEFT JOIN SessionExercises se ON se.SessionId=s.Id
             WHERE s.UserId=@userId
-            GROUP BY s.Id, s.PlanId, p.Name, s.Status, s.StartedAt, s.CompletedAt
+            GROUP BY s.Id, s.PlanId, p.Name, s.Status, s.ScheduledFor, s.StartedAt, s.CompletedAt
             ORDER BY s.StartedAt DESC, s.Id DESC;
             """;
         Add(command, "@userId", userId);
@@ -396,13 +570,13 @@ public sealed class FitnessDb
         using var connection = _database.OpenConnection();
         using var sessionCommand = connection.CreateCommand();
         sessionCommand.CommandText = """
-            SELECT s.Id, s.PlanId, p.Name, s.Status, s.StartedAt, s.CompletedAt,
+            SELECT s.Id, s.PlanId, p.Name, s.Status, s.ScheduledFor, s.StartedAt, s.CompletedAt,
                    COUNT(se.ExerciseId), COALESCE(SUM(CASE WHEN se.Completed THEN 1 ELSE 0 END), 0)
             FROM WorkoutSessions s
             INNER JOIN WorkoutPlans p ON p.Id=s.PlanId
             LEFT JOIN SessionExercises se ON se.SessionId=s.Id
             WHERE s.Id=@sessionId AND s.UserId=@userId
-            GROUP BY s.Id, s.PlanId, p.Name, s.Status, s.StartedAt, s.CompletedAt;
+            GROUP BY s.Id, s.PlanId, p.Name, s.Status, s.ScheduledFor, s.StartedAt, s.CompletedAt;
             """;
         Add(sessionCommand, "@sessionId", sessionId);
         Add(sessionCommand, "@userId", userId);
@@ -413,12 +587,13 @@ public sealed class FitnessDb
 
         using var exerciseCommand = connection.CreateCommand();
         exerciseCommand.CommandText = """
-            SELECT e.Id, e.Name, e.MuscleGroup, e.Difficulty, e.DurationMinutes,
-                   se.Completed, se.Repetitions, se.WeightKg
+            SELECT e.Id, se.Position, e.Name, e.MuscleGroup, e.Difficulty, e.DurationMinutes,
+                   se.CustomName, se.Instructions, se.Tips, se.TargetSets, se.TargetRepetitions,
+                   se.WorkSeconds, se.RestSeconds, se.Completed, se.Repetitions, se.WeightKg
             FROM SessionExercises se
             INNER JOIN Exercises e ON e.Id=se.ExerciseId
             WHERE se.SessionId=@sessionId
-            ORDER BY se.ExerciseId;
+            ORDER BY se.Position, se.ExerciseId;
             """;
         Add(exerciseCommand, "@sessionId", sessionId);
         using var exerciseReader = exerciseCommand.ExecuteReader();
@@ -428,13 +603,20 @@ public sealed class FitnessDb
             exercises.Add(new SessionExercise
             {
                 ExerciseId = exerciseReader.GetInt32(0),
-                Name = exerciseReader.GetString(1),
-                MuscleGroup = exerciseReader.GetString(2),
-                Difficulty = exerciseReader.GetString(3),
-                DurationMinutes = exerciseReader.GetInt32(4),
-                Completed = Convert.ToBoolean(exerciseReader.GetValue(5)),
-                Repetitions = Convert.ToInt32(exerciseReader.GetValue(6)),
-                WeightKg = exerciseReader.IsDBNull(7) ? null : Convert.ToDecimal(exerciseReader.GetValue(7))
+                Position = exerciseReader.GetInt32(1),
+                Name = string.IsNullOrWhiteSpace(exerciseReader.GetString(6)) ? exerciseReader.GetString(2) : exerciseReader.GetString(6),
+                MuscleGroup = exerciseReader.GetString(3),
+                Difficulty = exerciseReader.GetString(4),
+                DurationMinutes = exerciseReader.GetInt32(5),
+                Instructions = exerciseReader.GetString(7),
+                Tips = exerciseReader.GetString(8),
+                TargetSets = exerciseReader.GetInt32(9),
+                TargetRepetitions = exerciseReader.GetInt32(10),
+                WorkSeconds = exerciseReader.GetInt32(11),
+                RestSeconds = exerciseReader.GetInt32(12),
+                Completed = Convert.ToBoolean(exerciseReader.GetValue(13)),
+                Repetitions = Convert.ToInt32(exerciseReader.GetValue(14)),
+                WeightKg = exerciseReader.IsDBNull(15) ? null : Convert.ToDecimal(exerciseReader.GetValue(15))
             });
         }
 
@@ -478,15 +660,30 @@ public sealed class FitnessDb
             ? (_database.IsPostgres ? "CASE WHEN f.UserId IS NULL THEN FALSE ELSE TRUE END" : "CASE WHEN f.UserId IS NULL THEN 0 ELSE 1 END")
             : "e.IsFavorite";
         var join = userId.HasValue ? "LEFT JOIN Favorites f ON f.ExerciseId = e.Id AND f.UserId = @userId" : "";
-        command.CommandText = $"SELECT e.Id,e.Name,e.MuscleGroup,e.Difficulty,e.DurationMinutes,{favorite} AS IsFavorite FROM Exercises e {join} WHERE (@query='' OR e.Name LIKE @pattern OR e.MuscleGroup LIKE @pattern) ORDER BY IsFavorite DESC, e.Name";
+        command.CommandText = $"SELECT e.Id,e.Name,e.MuscleGroup,e.Difficulty,e.DurationMinutes,{favorite} AS IsFavorite,e.Instructions,e.Tips,e.TargetSets,e.TargetRepetitions,e.RestSeconds FROM Exercises e {join} WHERE (@query='' OR e.Name LIKE @pattern OR e.MuscleGroup LIKE @pattern) ORDER BY IsFavorite DESC, e.Name";
         var term = query?.Trim() ?? "";
         Add(command, "@query", term);
         Add(command, "@pattern", $"%{term}%");
         if (userId.HasValue) Add(command, "@userId", userId.Value);
         using var reader = command.ExecuteReader();
         var result = new List<Exercise>();
-        while (reader.Read()) result.Add(new Exercise { Id = reader.GetInt32(0), Name = reader.GetString(1), MuscleGroup = reader.GetString(2), Difficulty = reader.GetString(3), DurationMinutes = reader.GetInt32(4), IsFavorite = Convert.ToBoolean(reader.GetValue(5)) });
+        while (reader.Read()) result.Add(ReadExercise(reader));
         return result;
+    }
+
+    public Exercise? GetExercise(int id, int? userId = null)
+    {
+        using var connection = _database.OpenConnection();
+        using var command = connection.CreateCommand();
+        var favorite = userId.HasValue
+            ? (_database.IsPostgres ? "CASE WHEN f.UserId IS NULL THEN FALSE ELSE TRUE END" : "CASE WHEN f.UserId IS NULL THEN 0 ELSE 1 END")
+            : "e.IsFavorite";
+        var join = userId.HasValue ? "LEFT JOIN Favorites f ON f.ExerciseId = e.Id AND f.UserId = @userId" : "";
+        command.CommandText = $"SELECT e.Id,e.Name,e.MuscleGroup,e.Difficulty,e.DurationMinutes,{favorite} AS IsFavorite,e.Instructions,e.Tips,e.TargetSets,e.TargetRepetitions,e.RestSeconds FROM Exercises e {join} WHERE e.Id=@id";
+        Add(command, "@id", id);
+        if (userId.HasValue) Add(command, "@userId", userId.Value);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadExercise(reader) : null;
     }
 
     public void ToggleFavorite(int id, int? userId = null)
@@ -543,16 +740,32 @@ public sealed class FitnessDb
         OwnerUserId = reader.IsDBNull(7) ? null : Convert.ToInt32(reader.GetValue(7))
     };
 
+    private static Exercise ReadExercise(DbDataReader reader) => new()
+    {
+        Id = reader.GetInt32(0),
+        Name = reader.GetString(1),
+        MuscleGroup = reader.GetString(2),
+        Difficulty = reader.GetString(3),
+        DurationMinutes = reader.GetInt32(4),
+        IsFavorite = Convert.ToBoolean(reader.GetValue(5)),
+        Instructions = reader.IsDBNull(6) ? "" : reader.GetString(6),
+        Tips = reader.IsDBNull(7) ? "" : reader.GetString(7),
+        TargetSets = Convert.ToInt32(reader.GetValue(8)),
+        TargetRepetitions = Convert.ToInt32(reader.GetValue(9)),
+        RestSeconds = Convert.ToInt32(reader.GetValue(10))
+    };
+
     private static WorkoutSession ReadWorkoutSession(DbDataReader reader) => new()
     {
         Id = reader.GetInt32(0),
         PlanId = reader.GetInt32(1),
         PlanName = reader.GetString(2),
         Status = reader.GetString(3),
-        StartedAt = Convert.ToDateTime(reader.GetValue(4)),
-        CompletedAt = reader.IsDBNull(5) ? null : Convert.ToDateTime(reader.GetValue(5)),
-        ExerciseCount = Convert.ToInt32(reader.GetValue(6)),
-        CompletedExerciseCount = Convert.ToInt32(reader.GetValue(7))
+        ScheduledFor = reader.IsDBNull(4) ? null : Convert.ToDateTime(reader.GetValue(4)),
+        StartedAt = Convert.ToDateTime(reader.GetValue(5)),
+        CompletedAt = reader.IsDBNull(6) ? null : Convert.ToDateTime(reader.GetValue(6)),
+        ExerciseCount = Convert.ToInt32(reader.GetValue(7)),
+        CompletedExerciseCount = Convert.ToInt32(reader.GetValue(8))
     };
 
     private static void Add(DbCommand command, string name, object value)
