@@ -1,0 +1,66 @@
+@model WorkoutCalendarViewModel
+@{ ViewData["Title"] = "Календарь"; var nextWeek = Model.WeekStart.AddDays(7); var previousWeek = Model.WeekStart.AddDays(-7); }
+
+<section class="page-head">
+    <div>
+        <p class="eyebrow">РАСПИСАНИЕ</p>
+        <h1>Календарь тренировок</h1>
+        <p class="muted">Поставь готовый план на дату, а потом пройди его блок за блоком.</p>
+    </div>
+    <a class="button secondary" asp-action="Index">История тренировок</a>
+</section>
+
+<section class="schedule-card form-card">
+    <div><p class="eyebrow">НОВАЯ ТРЕНИРОВКА</p><h2>Запланировать занятие</h2><p class="muted">В календарь попадут все блоки и настройки выбранного плана.</p></div>
+    @if (Model.Plans.Any(plan => plan.ExerciseCount > 0))
+    {
+        <form asp-action="Schedule" method="post" class="schedule-form">
+            <label>План<select name="planId" required><option value="">Выбери план</option>@foreach (var plan in Model.Plans.Where(plan => plan.ExerciseCount > 0)) { <option value="@plan.Id">@plan.Name · @plan.ExerciseCount блоков</option> }</select></label>
+            <label>Дата и время<input type="datetime-local" name="scheduledFor" value="@DateTime.Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm")" required /></label>
+            <button class="button primary" type="submit">Добавить в календарь</button>
+        </form>
+    }
+    else
+    {
+        <p class="muted">Сначала создай план и добавь в него хотя бы один блок упражнения.</p>
+    }
+</section>
+
+<div class="calendar-toolbar">
+    <a class="text-link" asp-action="Calendar" asp-route-weekStart="@previousWeek.ToString("yyyy-MM-dd")">← Предыдущая неделя</a>
+    <strong>@Model.WeekStart.ToString("dd.MM.yyyy") — @Model.WeekStart.AddDays(6).ToString("dd.MM.yyyy")</strong>
+    <a class="text-link" asp-action="Calendar" asp-route-weekStart="@nextWeek.ToString("yyyy-MM-dd")">Следующая неделя →</a>
+</div>
+
+<section class="calendar-grid">
+    @foreach (var day in Model.Days)
+    {
+        <article class="calendar-day @(day.Date.Date == DateTime.Today ? "is-today" : "")">
+            <header><span>@day.Date.ToString("ddd", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))</span><strong>@day.Date.ToString("dd")</strong></header>
+            @if (day.Sessions.Any())
+            {
+                foreach (var session in day.Sessions)
+                {
+                    var statusLabel = session.Status == "completed" ? "Готово" : session.Status == "in_progress" ? "В процессе" : "Запланировано";
+                    <div class="calendar-session">
+                        <span class="status-pill @(session.Status == "completed" ? "is-active" : "is-progress")">@statusLabel</span>
+                        <strong>@session.PlanName</strong>
+                        <small>@((session.ScheduledFor ?? session.StartedAt).ToString("HH:mm")) · @session.ExerciseCount блоков</small>
+                        @if (session.Status == "planned")
+                        {
+                            <form asp-action="Begin" method="post"><input type="hidden" name="id" value="@session.Id" /><button class="inline-action" type="submit">Начать</button></form>
+                        }
+                        else
+                        {
+                            <a class="inline-action" asp-action="Details" asp-route-id="@session.Id">Открыть</a>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <span class="calendar-empty">Свободно</span>
+            }
+        </article>
+    }
+</section>

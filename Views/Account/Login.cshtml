@@ -1,0 +1,18 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Вход"; }
+
+<section class="auth-layout">
+    <div class="auth-intro"><p class="eyebrow">FITFLOW ACCOUNT</p><h1>Тренировки начинаются с фокуса.</h1><p>Войди, чтобы сохранять планы, избранные упражнения и свой личный прогресс.</p></div>
+    <form class="form-card auth-card" asp-action="Login" method="post">
+        <div class="auth-card-head"><span class="count-chip">Личный кабинет</span><h2>С возвращением</h2><p>Введи данные аккаунта FitFlow.</p></div>
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <label asp-for="Email">Email<input asp-for="Email" autocomplete="email" placeholder="you@example.com" /></label>
+        <span asp-validation-for="Email" class="validation"></span>
+        <label asp-for="Password">Пароль<input asp-for="Password" autocomplete="current-password" placeholder="Не менее 8 символов" /></label>
+        <span asp-validation-for="Password" class="validation"></span>
+        <label class="check-row"><input asp-for="RememberMe" type="checkbox" /> <span>Запомнить меня на этом устройстве</span></label>
+        <button class="button primary auth-submit" type="submit">Войти</button>
+        <p class="auth-switch">Нет аккаунта? <a asp-action="Register">Зарегистрироваться</a></p>
+    </form>
+</section>

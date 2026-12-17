@@ -1,0 +1,20 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Регистрация"; }
+
+<section class="auth-layout">
+    <div class="auth-intro"><p class="eyebrow">НОВЫЙ СТАРТ</p><h1>Собери свой ритм.</h1><p>Один аккаунт — свои планы, свои избранные упражнения и личная история прогресса.</p></div>
+    <form class="form-card auth-card" asp-action="Register" method="post">
+        <div class="auth-card-head"><span class="count-chip">Регистрация</span><h2>Создай аккаунт</h2><p>После регистрации ты сразу попадёшь в рабочее пространство.</p></div>
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <label asp-for="DisplayName">Имя<input asp-for="DisplayName" autocomplete="name" placeholder="Как к тебе обращаться" /></label>
+        <span asp-validation-for="DisplayName" class="validation"></span>
+        <label asp-for="Email">Email<input asp-for="Email" autocomplete="email" placeholder="you@example.com" /></label>
+        <span asp-validation-for="Email" class="validation"></span>
+        <label asp-for="Password">Пароль<input asp-for="Password" autocomplete="new-password" placeholder="Минимум 8 символов" /></label>
+        <span asp-validation-for="Password" class="validation"></span>
+        <label asp-for="ConfirmPassword">Повтори пароль<input asp-for="ConfirmPassword" autocomplete="new-password" placeholder="Ещё раз пароль" /></label>
+        <span asp-validation-for="ConfirmPassword" class="validation"></span>
+        <button class="button primary auth-submit" type="submit">Создать аккаунт</button>
+        <p class="auth-switch">Уже зарегистрирован? <a asp-action="Login">Войти</a></p>
+    </form>
+</section>
