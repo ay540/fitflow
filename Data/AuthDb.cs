@@ -139,6 +139,34 @@ public sealed class AuthDb
         command.ExecuteNonQuery();
     }
 
+    public bool UpdateProfile(int userId, string displayName, string email)
+    {
+        using var connection = _database.OpenConnection();
+        using var duplicate = connection.CreateCommand();
+        duplicate.CommandText = "SELECT COUNT(*) FROM Users WHERE lower(Email)=lower(@email) AND Id<>@id";
+        Add(duplicate, "@email", email.Trim());
+        Add(duplicate, "@id", userId);
+        if (Convert.ToInt32(duplicate.ExecuteScalar()) > 0) return false;
+
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Users SET DisplayName=@displayName, Email=@email WHERE Id=@id";
+        Add(command, "@displayName", displayName.Trim());
+        Add(command, "@email", email.Trim().ToLowerInvariant());
+        Add(command, "@id", userId);
+        command.ExecuteNonQuery();
+        return true;
+    }
+
+    public void UpdatePassword(int userId, string passwordHash)
+    {
+        using var connection = _database.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Users SET PasswordHash=@passwordHash WHERE Id=@id";
+        Add(command, "@passwordHash", passwordHash);
+        Add(command, "@id", userId);
+        command.ExecuteNonQuery();
+    }
+
     private void EnsureAdmin(string email, string password)
     {
         var existing = FindByEmail(email);

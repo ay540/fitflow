@@ -22,8 +22,9 @@
             {
                 <a class="nav-link @(currentController == "Plans" ? "is-active" : "")" asp-controller="Plans" asp-action="Index" aria-current="@(currentController == "Plans" ? "page" : null)">Планы</a>
                 <a class="nav-link @(currentController == "Exercises" ? "is-active" : "")" asp-controller="Exercises" asp-action="Index" aria-current="@(currentController == "Exercises" ? "page" : null)">Упражнения</a>
+                <a class="nav-link @(currentController == "Workout" ? "is-active" : "")" asp-controller="Workout" asp-action="Index" aria-current="@(currentController == "Workout" ? "page" : null)">Тренировки</a>
                 <a class="button primary nav-cta" asp-controller="Plans" asp-action="Create">Новый план</a>
-                <span class="user-area"><span class="user-name">@User.Identity.Name</span>@if (User.IsInRole("Admin")) { <a class="admin-link" asp-controller="Admin" asp-action="Index">Админ</a> }<form asp-controller="Account" asp-action="Logout" method="post"><button class="logout-button" type="submit">Выйти</button></form></span>
+                <span class="user-area"><a class="user-name profile-link" asp-controller="Profile" asp-action="Index">@User.Identity.Name</a>@if (User.IsInRole("Admin")) { <a class="admin-link" asp-controller="Admin" asp-action="Index">Админ</a> }<form asp-controller="Account" asp-action="Logout" method="post"><button class="logout-button" type="submit">Выйти</button></form></span>
             }
             else
             {

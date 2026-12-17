@@ -42,3 +42,27 @@ public sealed class AdminUsersViewModel
 {
     public IReadOnlyList<AdminUserRow> Users { get; set; } = [];
 }
+
+public sealed class ProfileAccountInput
+{
+    [Required, StringLength(80, MinimumLength = 2)] public string DisplayName { get; set; } = "";
+    [Required, EmailAddress, StringLength(160)] public string Email { get; set; } = "";
+}
+
+public sealed class ProfilePasswordInput
+{
+    [Required, DataType(DataType.Password)] public string CurrentPassword { get; set; } = "";
+    [Required, DataType(DataType.Password), StringLength(80, MinimumLength = 8)] public string NewPassword { get; set; } = "";
+    [Required, DataType(DataType.Password), Compare(nameof(NewPassword))] public string ConfirmPassword { get; set; } = "";
+}
+
+public sealed class ProfilePageViewModel
+{
+    public ProfileAccountInput Account { get; set; } = new();
+    public ProfilePasswordInput Password { get; set; } = new();
+    public int PlanCount { get; set; }
+    public int FavoriteCount { get; set; }
+    public int TotalWorkoutCount { get; set; }
+    public int CompletedWorkoutCount { get; set; }
+    public string[] Roles { get; set; } = [];
+}
