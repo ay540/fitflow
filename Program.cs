@@ -69,7 +69,7 @@ app.MapGet("/health", (Database database, FitnessDb fitnessDb, ILogger<Program> 
     catch (Exception exception)
     {
         logger.LogError(exception, "FitFlow health check failed.");
-        return Results.Problem("Database initialization failed.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        return Results.Problem($"{exception.GetType().Name}: {exception.Message}", statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 });
 

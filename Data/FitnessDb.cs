@@ -6,10 +6,22 @@ namespace PipWebApp.Data;
 public sealed class FitnessDb
 {
     private readonly Database _database;
+    private readonly object _initializationLock = new();
+    private bool _initialized;
 
     public FitnessDb(Database database) => _database = database;
 
     public void Initialize()
+    {
+        lock (_initializationLock)
+        {
+            if (_initialized) return;
+            InitializeCore();
+            _initialized = true;
+        }
+    }
+
+    private void InitializeCore()
     {
         using var connection = _database.OpenConnection();
         using var command = connection.CreateCommand();
