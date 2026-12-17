@@ -1,9 +1,17 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using PipWebApp.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Render terminates HTTPS at its proxy and forwards the original scheme here.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<FitnessDb>();
 builder.Services.AddSingleton<AuthDb>();
@@ -20,6 +28,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 var app = builder.Build();
 // The database schema is created lazily by the first request. This keeps startup
 // deterministic on local machines and on hosts with a read-only content root.
+
+// Render terminates TLS at its proxy. Apply X-Forwarded-Proto before any HTTPS redirect.
+app.UseForwardedHeaders();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
